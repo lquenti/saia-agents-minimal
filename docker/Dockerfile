@@ -46,19 +46,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         imagemagick \
         fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
         fonts-dejavu-core fonts-urw-base35 fonts-noto-core fonts-noto-color-emoji \
-        fonts-opensymbol \
         python3 python3-venv python3-pip \
-        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1 \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 libfontconfig1 \
         unzip zip file \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 # Notes:
 #   * fonts-liberation = Arial/Times/Courier metrics; carlito/caladea = Calibri/Cambria.
-#     Add fonts-noto-cjk (~300M) if CJK documents are common.
+#     fonts-opensymbol (bullet glyphs) is a hard Depends of libreoffice-core, already pulled.
+#     Add fonts-noto-cjk (~90M installed) if CJK documents are common.
 #   * Swap the three libreoffice-* packages for the *-nogui variants to save ~400M;
 #     keep the GUI ones if conversion fidelity ever looks off.
 #   * add libreoffice-java-common + default-jre-headless only if docs with
 #     embedded OLE/SmartArt/WordArt fail to import.
+#   * imagemagick here is v7: the binary is `magick`, and PDF input/output is blocked
+#     by /etc/ImageMagick-7/policy.xml. Use pdftoppm/pdftocairo for PDF rasterising.
 
 # --- Python libs for authoring and inspecting office files --------------------
 RUN python3 -m venv /opt/venv \
@@ -69,13 +71,23 @@ RUN python3 -m venv /opt/venv \
         markdown beautifulsoup4 lxml jinja2 weasyprint
 ENV PATH="/opt/venv/bin:${PATH}"
 
+# --- uv: fast ad-hoc installs / one-off tools ---------------------------------
+# uv pip install --python /opt/venv <pkg>   # add to the doc venv
+# uvx <tool>                                # run a tool without installing it
+# Pin the installer itself with https://astral.sh/uv/<version>/install.sh
+RUN curl -LsSf https://astral.sh/uv/install.sh \
+        | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
+    && uv --version
+
 # --- Build-time smoke test (fails the build instead of failing at runtime) ----
 RUN set -eux; \
     soffice --version; \
     pandoc --version | head -1; \
     pdftotext -v 2>&1 | head -1; \
     tesseract --list-langs; \
-    python -c "import docx, openpyxl, pptx, pypdf, fitz, pdfplumber, pikepdf, reportlab, weasyprint; print('python ok')"; \
+    python -c "import docx, openpyxl, pptx, pypdf, pymupdf, pdfplumber, pikepdf, reportlab, weasyprint; print('python ok')"; \
+    uv --version; \
+    test -x /usr/local/bin/uvx; \
     printf '<h1>smoke</h1>' > /tmp/smoke.html; \
     soffice --headless --convert-to pdf --outdir /tmp /tmp/smoke.html; \
     test -s /tmp/smoke.pdf; \
