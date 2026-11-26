@@ -50,6 +50,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Make nvim the default for tools that shell out to $EDITOR.
 ENV EDITOR=nvim VISUAL=nvim
 
+# --- C / C++ toolchain --------------------------------------------------------
+# build-essential  gcc 14, g++, make, libc headers
+# clang            Clang/LLVM 19 (clang, clang++; GCC stays available)
+# cmake            build generator (GNU Make backend; Ninja deliberately omitted)
+# pkg-config       discover system libraries
+# autotools        autoconf, automake, libtool for portable/legacy projects
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        clang \
+        cmake \
+        pkg-config \
+        autoconf automake libtool \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # --- Office / document toolchain ---------------------------------------------
 # libreoffice   real engine for docx/xlsx/pptx -> pdf (real pagination + filters)
 # pandoc        md/html/rtf/odt/latex <-> docx/html
