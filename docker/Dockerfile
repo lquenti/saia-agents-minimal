@@ -28,6 +28,28 @@ RUN set -e; case "$(uname -m)" in x86_64) arch=x64 ;; aarch64|arm64) arch=arm64 
 # Runs as root. Add your own RUN commands below.
 # =============================================================================
 
+# --- Dev productivity ---------------------------------------------------------
+# neovim           editor; terminal-only, no X11 needed
+# less             pager for git/diff/man
+# man-db/manpages  `man` plus the system man pages (git-man is already installed)
+# bash-completion  tab completion in the container shell
+# tree             directory tree view
+# jq               query/format JSON (config, API responses)
+# wget             fetch files (curl is already installed)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        neovim \
+        less \
+        man-db manpages \
+        bash-completion \
+        tree \
+        jq \
+        wget \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Make nvim the default for tools that shell out to $EDITOR.
+ENV EDITOR=nvim VISUAL=nvim
+
 # --- Office / document toolchain ---------------------------------------------
 # libreoffice   real engine for docx/xlsx/pptx -> pdf (real pagination + filters)
 # pandoc        md/html/rtf/odt/latex <-> docx/html
