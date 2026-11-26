@@ -4,7 +4,6 @@ set -e
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 IMAGE=lquenti-saia-agents-minimal:latest
-CONTAINER=lquenti-saia-agents-minimal
 OPENCODE_DIR="$SCRIPT_DIR/.opencode"
 
 # Checks:
@@ -27,6 +26,9 @@ fi
 CURRENT_DIR=$(pwd)
 SHARE_DIR="$CURRENT_DIR/.agent-memory/share"
 mkdir -p "$SHARE_DIR/opencode"
+
+# Random suffix so several projects can run at the same time.
+CONTAINER="saia-agents-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
 
 exec docker run -it --rm \
     --name "$CONTAINER" \
