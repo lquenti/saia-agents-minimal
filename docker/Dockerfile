@@ -13,7 +13,7 @@ LABEL description="OpenCode coding agent environment"
 ARG HOST_UID=1000
 ARG HOST_GID=1000
 ENV HOST_UID=${HOST_UID} HOST_GID=${HOST_GID}
-ARG OPENCODE_VERSION=2.3.2
+ARG OPENCODE_VERSION=2.4.2
 # user creation
 RUN groupadd -g "${HOST_GID}" agent && useradd -u "${HOST_UID}" -g agent -d /home/agent -m -s /bin/bash agent
 # GWDG mirror (optional); comment out to use the default Debian mirror
