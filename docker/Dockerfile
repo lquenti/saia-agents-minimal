@@ -43,9 +43,9 @@ RUN set -e; case "$(uname -m)" in x86_64) arch=x64 ;; aarch64|arm64) arch=arm64 
 # RUNTIME-SETUP: DO NOT EDIT
 # -----------------------------------------------------------------------------
 USER agent
-WORKDIR /home/agent/workspace
 
 RUN mkdir -p /home/agent/.config/opencode /home/agent/workspace/.agent-memory/share /home/agent/.local && ln -sf /home/agent/workspace/.agent-memory/share /home/agent/.local/share
+WORKDIR /home/agent/workspace
 
 ENV HOME=/home/agent WORKSPACE=/home/agent/workspace PATH="/home/agent/.local/bin:$PATH"
 
