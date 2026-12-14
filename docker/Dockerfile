@@ -1,6 +1,52 @@
 # OpenCode coding agent
 # Debian 13 + standalone OpenCode binary
 
+# =============================================================================
+# Apptainer build stage
+# Compiled from source here; only the install tree is copied into the final
+# image (from /dist). Nothing from this stage's toolchain survives.
+# =============================================================================
+FROM debian:13 AS apptainer-build
+
+# Pin both versions: mconfig checks that Go matches the version in go.mod.
+ARG APPTAINER_VERSION=1.6.0
+ARG GOVERSION=1.26.10
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        libseccomp-dev libtalloc-dev libattr1-dev libprotobuf-c-dev \
+        libsubid-dev \
+        libfuse3-dev libarchive-dev zlib1g-dev \
+        liblzo2-dev liblz4-dev liblzma-dev libzstd-dev \
+        pkg-config \
+        ca-certificates curl \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    case "$(uname -m)" in \
+        x86_64)          arch=amd64 ;; \
+        aarch64|arm64)   arch=arm64 ;; \
+        *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /tmp/go.tar.gz "https://go.dev/dl/go${GOVERSION}.linux-${arch}.tar.gz"; \
+    tar -xzf /tmp/go.tar.gz -C /usr/local; \
+    rm /tmp/go.tar.gz
+ENV PATH=/usr/local/go/bin:$PATH
+
+# Non-suid build: unprivileged user namespaces are what work in this container.
+# Install into a DESTDIR so the result can be shipped to the final stage.
+RUN set -eux; \
+    mkdir -p /src; \
+    curl -fsSL -o /tmp/apptainer.tar.gz \
+        "https://github.com/apptainer/apptainer/releases/download/v${APPTAINER_VERSION}/apptainer-${APPTAINER_VERSION}.tar.gz"; \
+    tar -xzf /tmp/apptainer.tar.gz -C /src; \
+    rm /tmp/apptainer.tar.gz; \
+    cd "/src/apptainer-${APPTAINER_VERSION}"; \
+    ./mconfig --prefix=/usr/local --sysconfdir=/etc --localstatedir=/var --without-suid; \
+    make -C builddir -j"$(nproc)"; \
+    make -C builddir install DESTDIR=/dist
+
 FROM debian:13
 
 LABEL description="OpenCode coding agent environment"
@@ -116,6 +162,21 @@ RUN curl -LsSf https://astral.sh/uv/install.sh \
         | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
     && uv --version
 
+# --- Apptainer (rootless, compiled in apptainer-build) ------------------------
+# The install tree was built in the apptainer-build stage; only it is copied.
+# A source build does not bundle squashfuse/squashfs-tools (the .deb/.rpm
+# packaging does), so install them here along with the runtime libraries.
+# Host requirement: unprivileged user namespaces must be enabled.
+# Upgrade with: --build-arg APPTAINER_VERSION=... GOVERSION=... (keep in sync)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libarchive13t64 libattr1 libfuse3-4 liblzo2-2 liblz4-1 liblzma5 \
+        libprotobuf-c1 libseccomp2 libsubid5 libstdc++6 libtalloc2 libuuid1 libzstd1 zlib1g \
+        uidmap fakeroot \
+        squashfs-tools squashfuse fuse2fs \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=apptainer-build /dist/ /
+
 # --- Build-time smoke test (fails the build instead of failing at runtime) ----
 RUN set -eux; \
     soffice --version; \
@@ -125,6 +186,7 @@ RUN set -eux; \
     python -c "import docx, openpyxl, pptx, pypdf, pymupdf, pdfplumber, pikepdf, reportlab, weasyprint; print('python ok')"; \
     uv --version; \
     test -x /usr/local/bin/uvx; \
+    apptainer --version; \
     printf '<h1>smoke</h1>' > /tmp/smoke.html; \
     soffice --headless --convert-to pdf --outdir /tmp /tmp/smoke.html; \
     test -s /tmp/smoke.pdf; \
