@@ -43,6 +43,19 @@ $EDITOR .env
 echo 'alias agent="/path/to/repo/run.sh"' >> ~/.bashrc
 ```
 
+## Run without Docker
+
+If the container gets in your way, set up OpenCode directly on your machine:
+
+```bash
+./setup-host.sh
+opencode
+```
+
+**There is no isolation, the agent can do everything your user can.**
+
+Rerun it after changing `.env` or to update the model list.
+
 ## Add Features
 
 Just change the `./docker/Dockerfile` and rerun `./build.sh`!
@@ -77,6 +90,7 @@ $ cat /etc/docker/daemon.json
 ```
 build.sh              build the image
 run.sh                start the container
+setup-host.sh         set up opencode without container (no isolation)
 gen-config.py         generate .opencode/opencode.json
 docker/Dockerfile     image definition
 ```
