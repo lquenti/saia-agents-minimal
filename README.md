@@ -91,6 +91,7 @@ $ cat /etc/docker/daemon.json
 build.sh              build the image
 run.sh                start the container
 setup-host.sh         set up opencode without container (no isolation)
+extra/                optional extras (see extra/README.md)
 gen-config.py         generate .opencode/opencode.json
 docker/Dockerfile     image definition
 ```
