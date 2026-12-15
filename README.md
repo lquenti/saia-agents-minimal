@@ -39,8 +39,8 @@ $EDITOR .env
 # ./build.sh --no-cache
 # ./build.sh --build-arg OPENCODE_VERSION=2.3.2
 
-# Add it as an alias:
-echo 'alias agent="/path/to/repo/run.sh"' >> ~/.bashrc
+# Add it as an alias (run from the repo root):
+echo "alias agent=\"$(pwd)/run.sh\"" >> ~/.bashrc
 ```
 
 ## Run without Docker
